@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Group Map</title>
+<title>ANRF Ambassadors Map</title>
 <style>
   :root {
     --bg: #f5f8fc; --panel: #ffffff; --border: #d5deeb; --border-soft: #e4ebf4;
-    --text: #0f172a; --text-2: #475569; --text-3: #7c8aa0;
-    --pin: #2563eb; --pin-soft: rgba(37, 99, 235, 0.10);
+    --text: #0f172a; --text-2: #475569; --text-3: #7c8aa0; --anrf: #0e7fc1;
+    --pin: #e11d48; --pin-soft: rgba(225, 29, 72, 0.10);   /* red stands out on terrain and sea */
+    --sea: #123e8c;
     --land-top: #eaf0f9; --land-bottom: #dde6f2; --coast: #8ea3c2;
     color-scheme: light;
   }
@@ -24,18 +25,37 @@
     -webkit-font-smoothing: antialiased;
   }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 40px; }
-  .head { margin: 0 0 18px; }
-  h1 { font-size: clamp(24px, 4vw, 32px); line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .sub { margin: 0; color: var(--text-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .live { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.18); flex: none; }
-  .live.off { background: #c2410c; box-shadow: 0 0 0 3px rgba(194,65,12,.18); }
+  /* Header, matching the ANRF conclave page */
+  .head { padding: 18px 0 26px; }
+  .eyebrow { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--anrf); }
+  h1 { margin: 0; font-size: clamp(30px, 5vw, 52px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 700; }
+  h1 .accent { background: linear-gradient(90deg, #0e7fc1, #7e22ce); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  @media (max-width: 520px) { .eyebrow { font-size: 10.5px; letter-spacing: .1em; } }
+  .stat { margin: 10px 0 0; font-size: 14px; color: #c2410c; }
 
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
-  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  /* Show / hide the Ambassadors list */
+  .layout.no-list .panel { display: none; }
+
+  /* Map | control rail | ambassadors list */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) auto 300px; gap: 14px; align-items: start; }
+  .layout.no-list { grid-template-columns: minmax(0, 1fr) auto; }
+  .rail { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 16px; }
+  .rail-btn { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; cursor: pointer; border-radius: 12px;
+              color: var(--text-2); background: var(--panel); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
+  .rail-btn:hover { color: var(--text); background: var(--bg); }
+  .rail-btn svg { width: 20px; height: 20px; }
+  .rail-btn .arrow { transition: transform .2s ease; transform-origin: 7.5px 10px; }
+  .layout.no-list .rail-btn .arrow { transform: scaleX(-1); }
+  @media (max-width: 860px) {
+    .layout, .layout.no-list { grid-template-columns: 1fr; }
+    .rail { position: static; flex-direction: row; justify-content: flex-end; }
+    .rail .zoom { flex-direction: row; }
+    .rail .zoom button + button { border-top: 0; border-left: 1px solid var(--border-soft); }
+  }
 
   .board, .panel { background: var(--panel); border: 1px solid var(--border-soft); border-radius: 20px;
                    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
-  .board { position: relative; padding: 10px; overflow: hidden; }
+  .board { position: relative; padding: 0; overflow: hidden; background: var(--sea); border-color: transparent; }
   .map { display: block; width: 100%; height: auto; max-height: calc(100vh - 150px); min-height: 320px;
          touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
   .map.dragging { cursor: grabbing; }
@@ -45,15 +65,13 @@
   .map .grow { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .18s ease; }
   .map .node.is-on .grow, .map .node:focus-visible .grow { transform: scale(1.3); }
 
-  .zoom { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column;
-          background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
-  .zoom button { width: 36px; height: 36px; border: 0; background: none; color: var(--text-2); font: 600 18px/1 inherit;
+  .zoom { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+          overflow: hidden; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); }
+  .zoom button { width: 40px; height: 38px; border: 0; background: none; color: var(--text-2); font: 600 18px/1 inherit;
                  cursor: pointer; display: grid; place-items: center; }
   .zoom button + button { border-top: 1px solid var(--border-soft); }
   .zoom button:hover { background: var(--bg); color: var(--text); }
   .zoom button:disabled { opacity: .35; cursor: default; background: none; }
-  .hint { position: absolute; left: 20px; bottom: 16px; margin: 0; font-size: 12.5px; color: var(--text-3); pointer-events: none; }
 
   .tip { position: absolute; z-index: 5; min-width: 150px; max-width: 240px; padding: 10px 12px; border-radius: 12px;
          background: #ffffff; border: 1.5px solid var(--pin); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
@@ -86,18 +104,16 @@
 <body>
 <main class="wrap">
   <header class="head">
-    <h1>📍 Where we all are</h1>
-    <p class="sub"><span id="live" class="live"></span><span id="stat">Loading pins…</span></p>
+    <p class="eyebrow">Anusandhan National Research Foundation</p>
+    <h1>ANRF Ambassadors <span class="accent">across the country</span></h1>
+    <p id="stat" class="stat" hidden></p>
   </header>
+
 
   <div class="layout">
     <section class="board">
       <svg id="map" class="map" role="img" aria-label="Map of India showing everyone's pins">
         <defs>
-          <linearGradient id="landFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#eaf0f9"/>
-            <stop offset="100%" stop-color="#dde6f2"/>
-          </linearGradient>
           <filter id="pinShadow" x="-50%" y="-50%" width="200%" height="200%">
             <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0f172a" flood-opacity=".35"/>
           </filter>
@@ -105,17 +121,24 @@
         <g id="world"></g>
         <g id="pins"></g>
       </svg>
-      <div class="zoom">
-        <button id="z-in" type="button" aria-label="Zoom in">+</button>
-        <button id="z-out" type="button" aria-label="Zoom out">−</button>
-        <button id="z-reset" type="button" aria-label="Show all of India" title="Show all of India">⤢</button>
-      </div>
       <div id="tip" class="tip" hidden></div>
-      <p class="hint" id="hint"></p>
     </section>
 
+    <!-- Controls live in a slim rail beside the map, so nothing sits on or above it -->
+    <div class="rail">
+      <div class="zoom" id="zoom" role="group" aria-label="Zoom">
+        <button id="z-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+        <button id="z-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="z-reset" type="button" aria-label="Show all of India" title="Show all of India">⤢</button>
+      </div>
+      <button id="list-toggle" class="rail-btn" type="button" aria-pressed="true" aria-label="Hide ambassadors list" title="Hide ambassadors list">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M12.5 3.5v13"/><path class="arrow" d="M6.5 8l2 2-2 2"/></svg>
+      </button>
+    </div>
+
     <aside class="panel">
-      <h2>People <span id="count" class="pill">0</span></h2>
+      <h2>Ambassadors <span id="count" class="pill">0</span></h2>
       <input id="q" type="search" placeholder="Search names" aria-label="Search names" hidden>
       <ul id="list" class="list"></ul>
       <p id="empty" class="empty" hidden></p>
@@ -138,7 +161,7 @@ const PAD = 14;                      // breathing room around the outline
 const MAX_ZOOM = 60;
 const svg = $("map"), world = $("world"), pinLayer = $("pins"), tip = $("tip");
 const isTouch = matchMedia("(pointer: coarse)").matches;
-$("hint").textContent = isTouch ? "Pinch to zoom · drag to move" : "Scroll to zoom · drag to move";
+$("zoom").title = isTouch ? "Pinch to zoom · drag to move" : "Scroll to zoom · drag to move";
 
 svg.setAttribute("viewBox", `${-PAD} ${-PAD} ${W + PAD * 2} ${H + PAD * 2}`);
 
@@ -150,19 +173,24 @@ function el(tag, attrs, parent) {
 }
 
 // ---------- India outline (same shapes and projection as the conclave map) ----------
-// Order: land fill, then thin state borders (clipped to the land), then the national border on top.
+// Order: terrain image, a soft dim outside India, thin state borders (clipped to India),
+// then the national border on top.
+// Terrain: Natural Earth NE1 shaded relief (public domain), re-projected to this map's
+// projection; it covers map units x -480..1040, y -70..720, edges faded into the sea colour.
+const RELIEF = { x: -480, y: -70, w: 1520, h: 790 };
+el("image", { href: "india-relief.webp", x: RELIEF.x, y: RELIEF.y, width: RELIEF.w, height: RELIEF.h,
+              preserveAspectRatio: "none" }, world);
 const LINE = { fill: "none", "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" };
 const outline = [IndiaMap.mainlandPath(), ...IndiaMap.islandPaths()];
+const frame = `M${RELIEF.x - 2000} ${RELIEF.y - 2000}h${RELIEF.w + 4000}v${RELIEF.h + 4000}h${-RELIEF.w - 4000}Z`;
+el("path", { d: frame + outline.join(""), "fill-rule": "evenodd", fill: "#06142e", opacity: 0.32 }, world);
 const clip = el("clipPath", { id: "landClip" }, world);
-for (const d of outline) {
-  el("path", { d, fill: "url(#landFill)" }, world);
-  el("path", { d }, clip);
-}
+for (const d of outline) el("path", { d }, clip);
 const stateLayer = el("g", { "clip-path": "url(#landClip)" }, world);
 for (const s of IndiaMap.statePaths()) {
-  el("title", {}, el("path", { ...LINE, d: s.d, stroke: "#a5b6ce", "stroke-width": 0.9 }, stateLayer)).textContent = s.name;
+  el("title", {}, el("path", { ...LINE, d: s.d, stroke: "#ffffff", "stroke-opacity": 0.6, "stroke-width": 0.8 }, stateLayer)).textContent = s.name;
 }
-outline.forEach((d, i) => el("path", { ...LINE, d, stroke: "#8ea3c2", "stroke-width": i ? 1 : 1.3 }, world));
+outline.forEach((d, i) => el("path", { ...LINE, d, stroke: "#ffffff", "stroke-opacity": 0.95, "stroke-width": i ? 1 : 1.5 }, world));
 
 // ---------- View (zoom + pan) ----------
 // Land is scaled with a transform; pins are re-positioned so they stay the same size at any zoom.
@@ -173,7 +201,7 @@ const clampView = v => {
   v.ty = Math.min(0, Math.max(H * (1 - v.k), v.ty));
   return v;
 };
-// Pins closer than this (in map units) overlap, so they're grouped and the top one shows a count.
+// Pins closer than this (in map units) overlap; hovering the stack lists everyone and a tap zooms in.
 const STACK_DIST = 7;
 function draw() {
   world.setAttribute("transform", `translate(${view.tx} ${view.ty}) scale(${view.k})`);
@@ -184,12 +212,7 @@ function draw() {
     const g = groups.find(g => Math.hypot(g[0].sx - p.sx, g[0].sy - p.sy) < STACK_DIST);
     if (g) g.push(p); else groups.push([p]);
   }
-  for (const g of groups) for (const p of g) {
-    p.stack = g;
-    const top = p === g[g.length - 1] && g.length > 1;   // last in DOM order draws on top
-    p.badge.style.display = top ? "" : "none";
-    if (top) p.badge.lastChild.textContent = g.length;
-  }
+  for (const g of groups) for (const p of g) p.stack = g;
   $("z-out").disabled = $("z-reset").disabled = view.k <= 1.001;
   $("z-in").disabled = view.k >= MAX_ZOOM - 0.001;
   placeTip();
@@ -377,24 +400,22 @@ function makePin(p) {
   el("path", { d: "M12 1C5.9 1 1 5.9 1 12c0 8.3 11 23 11 23s11-14.7 11-23C23 5.9 18.1 1 12 1z",
                fill: "var(--pin)", stroke: "#ffffff", "stroke-width": 2 }, shape);
   el("circle", { cx: 12, cy: 12, r: 4.2, fill: "#ffffff" }, shape);
-  p.badge = el("g", { class: "badge", transform: "translate(9 -25)", style: "display:none" }, g);
-  el("circle", { r: 8, fill: "#ffffff", stroke: "var(--pin)", "stroke-width": 1.5 }, p.badge);
-  el("text", { "text-anchor": "middle", y: 3.5, "font-size": 10, "font-weight": 700, fill: "var(--pin)" }, p.badge);
   return g;
 }
 
-// Furthest two people, for the "spread" line in the header.
-function spreadKm(list) {
-  const R = 6371, rad = Math.PI / 180;
-  let best = 0;
-  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-    const a = list[i], b = list[j];
-    const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 +
-              Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lng - a.lng) * rad / 2) ** 2;
-    best = Math.max(best, 2 * R * Math.asin(Math.sqrt(h)));
-  }
-  return Math.round(best);
+// ---------- Show / hide the Ambassadors list (remembered per browser) ----------
+const layout = document.querySelector(".layout");
+function setListVisible(show) {
+  layout.classList.toggle("no-list", !show);
+  const label = show ? "Hide ambassadors list" : "Show ambassadors list";
+  $("list-toggle").setAttribute("aria-pressed", show);
+  $("list-toggle").setAttribute("aria-label", label);
+  $("list-toggle").title = label;
+  try { localStorage.setItem("locmap-list", show ? "1" : "0"); } catch (_) {}
+  requestAnimationFrame(placeTip);   // the map changes size
 }
+$("list-toggle").onclick = () => setListVisible(layout.classList.contains("no-list"));
+try { if (localStorage.getItem("locmap-list") === "0") setListVisible(false); } catch (_) {}
 
 function renderList() {
   const q = $("q").value.trim().toLowerCase();
@@ -453,13 +474,7 @@ async function load() {
     const n = people.length;
     $("count").textContent = n;
     $("q").hidden = n < 8;
-    const km = spreadKm(people);
-    const states = new Set(people.map(p => p.state).filter(Boolean)).size;
-    $("stat").textContent = n === 0 ? "No pins yet"
-      : n + (n === 1 ? " person" : " people") + " on the map"
-        + (states > 1 ? " · " + states + " states & UTs" : "")
-        + (n > 1 && km > 0 ? " · up to " + km.toLocaleString("en-IN") + " km apart" : "");
-    $("live").classList.remove("off");
+    $("stat").hidden = true;
     const out = all.length - shown.length;
     $("outside").hidden = !out;
     $("outside").textContent = out + (out === 1 ? " pin is" : " pins are") + " outside India and not shown.";
@@ -468,8 +483,7 @@ async function load() {
     draw();
   } catch (e) {
     console.warn("Couldn't load pins, retrying in " + REFRESH_SECONDS + " s.", e);
-    $("live").classList.add("off");
-    if (!people.length) $("stat").textContent = "Couldn't load pins. Retrying…";
+    if (!people.length) { $("stat").textContent = "Couldn't load pins. Retrying…"; $("stat").hidden = false; }
   }
 }
 

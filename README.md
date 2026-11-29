@@ -23,6 +23,7 @@ If they open the link again on the same phone or browser and save again, their e
 | :--- | :--- |
 | `index.html` | Share page that members open |
 | `map.html` | Map of all pins, drawn in the same style as the ANRF conclave map |
+| `india-relief.webp` | Terrain background (~565 KB): Natural Earth NE1 shaded relief (public domain), re-projected to the map's projection, with the sea recoloured deep blue |
 | `india-map.js` | India outline and map projection (ported from the conclave page), plus state/UT borders (DataMeet, via the Anumapi project, simplified to about 46 KB) |
 | `apps-script/Code.gs` | Backend. Paste it into Google Apps Script |
 | `india_boundary.min.geojson` | India border (LGD via BharAtlas), simplified. No longer used by the pages |
@@ -77,12 +78,12 @@ Then open `http://localhost:8000/`. This saves to the real Sheet, so delete test
 **On a phone:** push to GitHub, then send yourself the github.io link on WhatsApp.
 
 **The map:** open `map.html`. It refreshes every 60 seconds.
-- It's a clean SVG map of India (official outline, including all of J&K, Andaman & Nicobar and Lakshadweep), with no street tiles.
-- Thin lines show state and UT borders. The header counts how many states & UTs have pins.
+- It's an SVG map of India on a satellite-style terrain background (official outline, including all of J&K, Andaman & Nicobar and Lakshadweep), with no street tiles. Areas outside India are slightly dimmed, and pins are red so they stand out on land and sea.
+- Thin lines show state and UT borders.
 - Hover or tap a pin to see the name, state, how it was placed (GPS ±m or by hand) and when.
-- Pins that overlap (for example, several people in one city) show a count. Tap the stack to zoom in until they separate.
-- Scroll or pinch to zoom and drag to move. **⤢** goes back to all of India.
-- The **People** list on the side zooms to a person when you tap their name. A search box appears once there are 8 or more people.
+- Where pins overlap (for example, several people in one city), hovering lists everyone there. Tap to zoom in until they separate.
+- Scroll or pinch to zoom and drag to move. The zoom buttons (**+ − ⤢**) sit in a slim rail beside the map, so nothing covers it. **⤢** goes back to all of India.
+- The **Ambassadors** list on the side zooms to a person when you tap their name. A search box appears once there are 8 or more people. The list button in that rail collapses the list so the map fills the width, or brings it back. The browser remembers the choice.
 - Pins outside India aren't drawn. The list says how many there are.
 
 ## Privacy
@@ -93,4 +94,4 @@ The share page promises members three things: "We only ask once", "You'll check 
 
 ## Tech
 
-Share page: Leaflet + OpenStreetMap tiles, with place search via OpenStreetMap Nominatim. Group map: plain SVG with a Lambert conformal conic projection, with no libraries. Backend: Google Apps Script + Sheets. Hosting: GitHub Pages.
+Share page: Leaflet + OpenStreetMap tiles, with place search via OpenStreetMap Nominatim. Group map: plain SVG with a Lambert conformal conic projection, with no libraries, over a Natural Earth relief image. Backend: Google Apps Script + Sheets. Hosting: GitHub Pages.
